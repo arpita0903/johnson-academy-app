@@ -35,6 +35,7 @@ import {
   REFERRAL_SOURCES,
   formatProfileDate,
   isStudentProfileComplete,
+  isValidPhone,
   needsProfileCardUpdate,
   referralLabel,
   toDateKey,
@@ -100,6 +101,7 @@ const CompleteStudentProfileScreen = ({ navigation }: { navigation: any }) => {
   const [referralSource, setReferralSource] = useState<ReferralSource | "">("");
   const [referralSourceOther, setReferralSourceOther] = useState("");
   const [address, setAddress] = useState("");
+  const [whatsappNumber, setWhatsappNumber] = useState("");
   const [emergencyPhone, setEmergencyPhone] = useState("");
   const [savedPicture, setSavedPicture] = useState<string | null>(null);
   const [pickedImage, setPickedImage] = useState<ProfileImageUpload | null>(null);
@@ -143,6 +145,7 @@ const CompleteStudentProfileScreen = ({ navigation }: { navigation: any }) => {
       );
       setReferralSourceOther(user.referralSourceOther ?? "");
       setAddress(user.address ?? "");
+      setWhatsappNumber(user.whatsappNumber ?? "");
       setEmergencyPhone(user.emergencyContact?.phone ?? "");
       setSavedPicture(
         typeof user.profilePicture === "string" && user.profilePicture.length > 0
@@ -216,8 +219,21 @@ const CompleteStudentProfileScreen = ({ navigation }: { navigation: any }) => {
     navigation.replace("Login");
   };
 
+  const openDatePicker = () => {
+    const key = toDateKey(dateOfBirth);
+    if (key) {
+      const [year, month] = key.split("-").map(Number);
+      setDobYear(year || null);
+      setDobMonth(month ? month - 1 : null);
+    } else {
+      setDobYear(null);
+      setDobMonth(null);
+    }
+    setDobStep("year");
+    setDobOpen(true);
+  };
+
   const handleSubmit = async () => {
-    const phoneDigits = emergencyPhone.replace(/\D/g, "");
     if (!dateOfBirth) return showError("Date of birth is required");
     if (!gender) return showError("Gender is required");
     if (!occupation.trim()) return showError("Occupation is required");
@@ -226,7 +242,10 @@ const CompleteStudentProfileScreen = ({ navigation }: { navigation: any }) => {
       return showError("Please specify how you heard about us");
     }
     if (!address.trim()) return showError("Address is required");
-    if (phoneDigits.length < 8) {
+    if (!isValidPhone(whatsappNumber)) {
+      return showError("Enter a valid WhatsApp number");
+    }
+    if (!isValidPhone(emergencyPhone)) {
       return showError("Enter a valid emergency contact number");
     }
     if (!userId) return showError("Please log in again");
@@ -251,15 +270,29 @@ const CompleteStudentProfileScreen = ({ navigation }: { navigation: any }) => {
         referralSourceOther:
           referralSource === "other" ? referralSourceOther.trim() : "",
         address: address.trim(),
+        whatsappNumber: whatsappNumber.trim(),
         emergencyContact: { phone: emergencyPhone.trim() },
       });
-      if (!isStudentProfileComplete(updated)) {
+      const nextUser = {
+        ...updated,
+        dateOfBirth: updated.dateOfBirth || dateOfBirth,
+        gender: updated.gender || gender,
+        occupation: updated.occupation || occupation.trim(),
+        referralSource: updated.referralSource || referralSource,
+        referralSourceOther:
+          updated.referralSourceOther ||
+          (referralSource === "other" ? referralSourceOther.trim() : ""),
+        address: updated.address || address.trim(),
+        whatsappNumber: updated.whatsappNumber || whatsappNumber.trim(),
+        emergencyContact: isValidPhone(updated.emergencyContact?.phone)
+          ? updated.emergencyContact
+          : { ...updated.emergencyContact, phone: emergencyPhone.trim() },
+        ...(pictureUrl ? { profilePicture: pictureUrl } : {}),
+      };
+      if (!isStudentProfileComplete(nextUser)) {
         showError("Profile is still missing required details");
         return;
       }
-      const nextUser = pictureUrl
-        ? { ...updated, profilePicture: pictureUrl }
-        : updated;
       await AsyncStorage.setItem("user", JSON.stringify(nextUser));
       login(nextUser);
       showSuccess("Admission details saved");
@@ -287,7 +320,7 @@ const CompleteStudentProfileScreen = ({ navigation }: { navigation: any }) => {
         >
           <Text style={styles.title}>Complete your profile</Text>
           <Text style={styles.subtitle}>
-            These details are required before you can use the app.
+            These details are required before you can continue. WhatsApp number is mandatory.
           </Text>
 
           {loadingProfile ? (
@@ -327,19 +360,7 @@ const CompleteStudentProfileScreen = ({ navigation }: { navigation: any }) => {
                 value={formatProfileDate(dateOfBirth)}
                 placeholder="Select date of birth"
                 icon="cake"
-                onPress={() => {
-                  const key = toDateKey(dateOfBirth);
-                  if (key) {
-                    const [year, month] = key.split("-").map(Number);
-                    setDobYear(year || null);
-                    setDobMonth(month ? month - 1 : null);
-                  } else {
-                    setDobYear(null);
-                    setDobMonth(null);
-                  }
-                  setDobStep("year");
-                  setDobOpen(true);
-                }}
+                onPress={openDatePicker}
               />
 
               <FieldLabel label="Gender" />
@@ -416,6 +437,17 @@ const CompleteStudentProfileScreen = ({ navigation }: { navigation: any }) => {
                 textAlignVertical="top"
               />
 
+              <FieldLabel label="WhatsApp number" />
+              <TextInput
+                style={styles.input}
+                value={whatsappNumber}
+                onChangeText={setWhatsappNumber}
+                placeholder="Enter WhatsApp number"
+                placeholderTextColor={colors.placeholderText}
+                keyboardType="phone-pad"
+                accessibilityLabel="WhatsApp number"
+              />
+
               <FieldLabel label="Emergency contact number" />
               <TextInput
                 style={styles.input}
@@ -424,6 +456,7 @@ const CompleteStudentProfileScreen = ({ navigation }: { navigation: any }) => {
                 placeholder="Enter emergency number"
                 placeholderTextColor={colors.placeholderText}
                 keyboardType="phone-pad"
+                accessibilityLabel="Emergency contact number"
               />
 
               <TouchableOpacity

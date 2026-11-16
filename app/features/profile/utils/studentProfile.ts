@@ -26,6 +26,7 @@ export type StudentProfileFields = {
   referralSource?: string | null;
   referralSourceOther?: string | null;
   address?: string | null;
+  whatsappNumber?: string | null;
   emergencyContact?: { phone?: string | null } | null;
   profilePicture?: string | null;
   motherName?: string | null;
@@ -81,6 +82,11 @@ export function toDateKey(value?: string | null): string {
   return match?.[1] ?? "";
 }
 
+export function isValidPhone(value?: string | null): boolean {
+  const digits = (value ?? "").replace(/\D/g, "");
+  return digits.length >= 8;
+}
+
 export function formatProfileDate(value?: string | null): string {
   const key = toDateKey(value);
   if (!key) return "";
@@ -106,7 +112,6 @@ export function isStudentProfileComplete(user: StudentProfileFields): boolean {
   const otherOk =
     user.referralSource !== "other" ||
     Boolean(user.referralSourceOther?.trim());
-  const phoneDigits = (user.emergencyContact?.phone ?? "").replace(/\D/g, "");
   return Boolean(
     toDateKey(user.dateOfBirth) &&
       user.gender &&
@@ -116,6 +121,7 @@ export function isStudentProfileComplete(user: StudentProfileFields): boolean {
       REFERRAL_VALUES.includes(user.referralSource) &&
       otherOk &&
       user.address?.trim() &&
-      phoneDigits.length >= 8,
+      isValidPhone(user.whatsappNumber) &&
+      isValidPhone(user.emergencyContact?.phone),
   );
 }

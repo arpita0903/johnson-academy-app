@@ -30,6 +30,7 @@ import {
 } from "../../../services/auth";
 import {
   ageFromDateOfBirth,
+  isStudentProfileComplete,
   requiresParentDetails,
 } from "../utils/studentProfile";
 import { ProfilePhotoSourceSheet } from "../components/ProfilePhotoSourceSheet";
@@ -43,6 +44,14 @@ import {
 } from "../../../services/upload";
 
 const MAX_GUARDIANS = 3;
+const ADMISSION_REQUIRED_MESSAGE =
+  "Finish your admission details, including WhatsApp number, before the profile card.";
+
+function needsAdmissionDetails(error: unknown): boolean {
+  if (!error || typeof error !== "object" || !("message" in error)) return false;
+  const message = (error as { message?: unknown }).message;
+  return typeof message === "string" && message.toLowerCase().includes("admission details");
+}
 
 type GuardianDraft = {
   key: string;
@@ -61,6 +70,7 @@ const StudentProfileCardScreen = ({ navigation }: { navigation: any }) => {
   const { login, logout: clearSession } = useAppContext();
 
   const [userId, setUserId] = useState("");
+  const [loadedUser, setLoadedUser] = useState<User | null>(null);
   const [dateOfBirth, setDateOfBirth] = useState("");
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -89,6 +99,7 @@ const StudentProfileCardScreen = ({ navigation }: { navigation: any }) => {
     let cancelled = false;
 
     const applyUser = (user: User) => {
+      setLoadedUser(user);
       setUserId(user.id);
       setDateOfBirth(user.dateOfBirth ?? "");
       setMotherName(user.motherName ?? "");
@@ -113,14 +124,21 @@ const StudentProfileCardScreen = ({ navigation }: { navigation: any }) => {
         if (!cancelled) setLoadingProfile(false);
         return;
       }
+      let profile = stored;
       if (!cancelled) applyUser(stored);
       try {
-        const fresh = await fetchOwnProfile(stored.id);
-        if (!cancelled) applyUser(fresh);
+        profile = await fetchOwnProfile(stored.id);
+        if (!cancelled) applyUser(profile);
       } catch {
         // Stored login details are enough to show the form.
       } finally {
-        if (!cancelled) setLoadingProfile(false);
+        if (!cancelled) {
+          setLoadingProfile(false);
+          if (!isStudentProfileComplete(profile)) {
+            showError(ADMISSION_REQUIRED_MESSAGE, 4000);
+            navigation.replace("CompleteProfile");
+          }
+        }
       }
     };
 
@@ -172,6 +190,10 @@ const StudentProfileCardScreen = ({ navigation }: { navigation: any }) => {
     navigation.replace("Login");
   };
 
+  const goToAdmissionDetails = () => {
+    navigation.replace("CompleteProfile");
+  };
+
   const updateGuardian = (key: string, field: "name" | "relation", value: string) => {
     setGuardians((current) =>
       current.map((guardian) =>
@@ -183,8 +205,10 @@ const StudentProfileCardScreen = ({ navigation }: { navigation: any }) => {
   const handleSubmit = async () => {
     if (!hasPicture) return showError("Profile picture is required");
     if (!userId) return showError("Please log in again");
-    if (!dateOfBirth) {
-      return showError("Submit admission details before updating the profile card");
+    if (!dateOfBirth || (loadedUser && !isStudentProfileComplete(loadedUser))) {
+      showError(ADMISSION_REQUIRED_MESSAGE, 4000);
+      navigation.replace("CompleteProfile");
+      return;
     }
 
     const filledGuardians = guardians
@@ -231,6 +255,11 @@ const StudentProfileCardScreen = ({ navigation }: { navigation: any }) => {
       showSuccess("Profile card completed");
       navigation.replace("Homepage");
     } catch (error: any) {
+      if (needsAdmissionDetails(error)) {
+        showError(ADMISSION_REQUIRED_MESSAGE, 4000);
+        navigation.replace("CompleteProfile");
+        return;
+      }
       showError(error?.message || "Could not save your profile card");
     } finally {
       setSaving(false);
@@ -400,6 +429,14 @@ const StudentProfileCardScreen = ({ navigation }: { navigation: any }) => {
             </View>
           )}
 
+          <TouchableOpacity
+            onPress={goToAdmissionDetails}
+            style={styles.logout}
+            accessibilityRole="button"
+            accessibilityLabel="Update admission details"
+          >
+            <Text style={styles.admissionLink}>Update admission details</Text>
+          </TouchableOpacity>
           <TouchableOpacity onPress={handleLogout} style={styles.logout}>
             <Text style={styles.logoutText}>Log out</Text>
           </TouchableOpacity>
@@ -575,7 +612,8 @@ function createStyles(colors: ThemeColors, isDark: boolean) {
     },
     submitDisabled: { opacity: 0.55 },
     submitText: { color: colors.primaryText, fontSize: 16, fontWeight: "700" },
-    logout: { alignItems: "center", marginTop: 20, padding: 8 },
+    logout: { alignItems: "center", marginTop: 12, padding: 8 },
+    admissionLink: { color: colors.primary, fontSize: 15, fontWeight: "700" },
     logoutText: { color: colors.textSecondary, fontSize: 15, fontWeight: "600" },
   });
 }

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Johnson Academy",
     "slug": "johnson-academy-app",
-    "version": "1.9.5",
+    "version": "1.9.6",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "johnsoynacademy",
@@ -18,7 +18,7 @@
         "NSCameraUsageDescription": "Allow Johnson Academy to use your camera to take a profile photo.",
         "NSPhotoLibraryUsageDescription": "Allow Johnson Academy to access your photos so you can update your profile picture."
       },
-      "buildNumber": "52"
+      "buildNumber": "53"
     },
     "android": {
       "adaptiveIcon": {
@@ -32,7 +32,7 @@
         "android.permission.CAMERA",
         "android.permission.POST_NOTIFICATIONS"
       ],
-      "versionCode": 55
+      "versionCode": 56
     },
     "web": {
       "bundler": "metro",

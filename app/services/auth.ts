@@ -30,6 +30,7 @@ export interface User {
   address?: string;
   referralSource?: string;
   referralSourceOther?: string;
+  whatsappNumber?: string;
   emergencyContact?: {
     name?: string;
     relationship?: string;
@@ -49,6 +50,7 @@ export interface CompleteStudentProfilePayload {
   referralSource: string;
   referralSourceOther?: string;
   address: string;
+  whatsappNumber: string;
   emergencyContact: { phone: string };
 }
 
