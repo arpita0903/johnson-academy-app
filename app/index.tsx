@@ -47,6 +47,7 @@ import { setDrawerNavigation } from "./features/notifications/notificationNaviga
 import Icon from "react-native-vector-icons/Foundation";
 import StudentDetailsScreen from "./features/teacher/screens/StudentDetailsScreen";
 import TicketListScreen from "./features/student/screens/TicketListScreen";
+import LeaderboardScreen from "./features/student/screens/LeaderboardScreen";
 import CreateTicketScreen from "./features/student/screens/CreateTicketScreen";
 import TicketDetailScreen from "./features/student/screens/TicketDetailScreen";
 
@@ -70,6 +71,7 @@ type MainStackParamList = {
   CompleteProfile: undefined;
   ProfileCard: undefined;
   StudentTickets: undefined;
+  Leaderboard: undefined;
   CreateTicket: undefined;
   TicketDetail: { ticketId: string };
 };
@@ -371,6 +373,31 @@ const StackScreens: React.FC<StackScreensProps> = ({ navigation, route }) => {
         options={{ headerShown: false }}
       >
         {(props) => <StudentAssignmentDetailScreen {...(props as any)} />}
+      </Stack.Screen>
+      <Stack.Screen
+        name="Leaderboard"
+        options={{
+          headerTitle: "Leaderboard",
+          headerRight: () => (
+            <TouchableOpacity onPress={() => navigation.openDrawer()}>
+              <Icon
+                name="list"
+                size={32}
+                color={colors.primary}
+                style={{ width: 40, marginRight: 10 }}
+              />
+            </TouchableOpacity>
+          ),
+        }}
+      >
+        {(props) => (
+          <ProtectedWrapper
+            navigation={props.navigation}
+            requiredRole="student"
+          >
+            <LeaderboardScreen />
+          </ProtectedWrapper>
+        )}
       </Stack.Screen>
       <Stack.Screen
         name="StudentTickets"

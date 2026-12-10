@@ -25,6 +25,13 @@ export const queryKeys = {
   courses: (params?: { page?: number; limit?: number }) =>
     ["courses", params] as const,
   tickets: () => ["tickets"] as const,
+  studentLeaderboard: (params: {
+    scope: string;
+    classId?: string;
+    branch?: string;
+    instrument?: string;
+    month?: string;
+  }) => ["studentLeaderboard", params] as const,
   ticket: (ticketId: string | null) => ["tickets", ticketId] as const,
   mrtByStudentClassMonth: (
     studentId: string | null,
