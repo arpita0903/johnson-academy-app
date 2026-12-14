@@ -41,6 +41,9 @@ type GroupedStudent = {
 
 type SheetMode = "attendance" | "course" | null;
 
+/** Where a student row sends the teacher once a course has been resolved. */
+type StudentDestination = "course" | "profile";
+
 const getStudentId = (item: { user?: { id?: string; _id?: string } }) =>
   item.user?.id ?? item.user?._id ?? "";
 
@@ -68,6 +71,8 @@ const StudentList = ({
     useState<AttendanceStudent | null>(null);
   const [coursePickerGroup, setCoursePickerGroup] =
     useState<GroupedStudent | null>(null);
+  const [pickerDestination, setPickerDestination] =
+    useState<StudentDestination>("course");
 
   const students = batch?.students ?? [];
 
@@ -101,17 +106,37 @@ const StudentList = ({
 
   const { selectStudent } = useTeacherContext();
 
-  const navigateToCourse = (student: StudentRef, course: CourseRef) => {
+  const navigateToDestination = (
+    destination: StudentDestination,
+    student: StudentRef,
+    course: CourseRef,
+  ) => {
     selectStudent(student);
+    if (destination === "profile") {
+      navigation.navigate("StudentDetailsScreen", {
+        selectedStudent: student,
+        course,
+        studentClass: batch,
+      });
+      return;
+    }
     navigation.navigate("Course", { student, batch, course });
   };
 
-  const handleGroupedStudentPress = (group: GroupedStudent) => {
+  const handleGroupedStudentPress = (
+    group: GroupedStudent,
+    destination: StudentDestination = "course",
+  ) => {
     if (group.enrollments.length === 1) {
-      navigateToCourse(group.user, group.enrollments[0].course);
+      navigateToDestination(
+        destination,
+        group.user,
+        group.enrollments[0].course,
+      );
       return;
     }
 
+    setPickerDestination(destination);
     setCoursePickerGroup(group);
     setSheetMode("course");
   };
@@ -120,7 +145,7 @@ const StudentList = ({
     if (!coursePickerGroup) return;
 
     bottomSheetRef.current?.close();
-    navigateToCourse(coursePickerGroup.user, course);
+    navigateToDestination(pickerDestination, coursePickerGroup.user, course);
   };
 
   const openAttendanceSheet = (group: GroupedStudent) => {
@@ -250,34 +275,52 @@ const StudentList = ({
             <View style={s.studentCardTouchable}>
               <View style={s.studentGlassCard}>
                 <View style={s.studentRow}>
-                  <TouchableOpacity
-                    activeOpacity={0.82}
-                    onPress={() => handleGroupedStudentPress(group)}
-                    accessibilityRole="button"
-                    style={s.studentMainTouchable}
-                  >
-                    <View style={s.studentMain}>
-                      <View style={s.avatarWell}>
-                        <Image
-                          source={
-                            group.user?.profilePicture
-                              ? { uri: group.user.profilePicture }
-                              : require("../../../../assets/images/profileDefault.png")
-                          }
-                          style={s.studentAvatar}
-                          accessibilityLabel={`Photo of ${group.user?.name ?? "student"}`}
-                        />
-                      </View>
-                      <View style={s.studentTextBlock}>
+                  <View style={s.studentMain}>
+                    <TouchableOpacity
+                      activeOpacity={0.82}
+                      onPress={() => handleGroupedStudentPress(group, "profile")}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Open profile of ${group.user?.name ?? "student"}`}
+                      style={s.avatarWell}
+                    >
+                      <Image
+                        source={
+                          group.user?.profilePicture
+                            ? { uri: group.user.profilePicture }
+                            : require("../../../../assets/images/profileDefault.png")
+                        }
+                        style={s.studentAvatar}
+                        accessibilityLabel={`Photo of ${group.user?.name ?? "student"}`}
+                      />
+                    </TouchableOpacity>
+                    <View style={s.studentTextBlock}>
+                      <TouchableOpacity
+                        activeOpacity={0.7}
+                        onPress={() =>
+                          handleGroupedStudentPress(group, "profile")
+                        }
+                        accessibilityRole="link"
+                        accessibilityLabel={`Open profile of ${group.user?.name ?? "student"}`}
+                        accessibilityHint="Opens the student's profile and progress"
+                        hitSlop={{ top: 6, bottom: 6, left: 0, right: 8 }}
+                        style={s.studentNameTouchable}
+                      >
                         <Text style={s.studentName} numberOfLines={1}>
                           {group.user?.name ?? "Student"}
                         </Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        activeOpacity={0.82}
+                        onPress={() => handleGroupedStudentPress(group)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Open course for ${group.user?.name ?? "student"}`}
+                      >
                         <Text style={s.studentEmail} numberOfLines={2}>
                           {getCourseSubtitle(group)}
                         </Text>
-                      </View>
+                      </TouchableOpacity>
                     </View>
-                  </TouchableOpacity>
+                  </View>
 
                   <View style={s.trail}>
                     <TouchableOpacity
@@ -526,16 +569,12 @@ const createStyles = (colors: ThemeColors, isDark: boolean) =>
       alignItems: "center",
       justifyContent: "space-between",
     },
-    studentMainTouchable: {
-      flex: 1,
-      minWidth: 0,
-      marginRight: 8,
-    },
     studentMain: {
       flexDirection: "row",
       alignItems: "center",
       flex: 1,
       minWidth: 0,
+      marginRight: 8,
     },
     avatarWell: {
       width: 52,
@@ -562,12 +601,17 @@ const createStyles = (colors: ThemeColors, isDark: boolean) =>
       justifyContent: "center",
       minWidth: 0,
     },
+    studentNameTouchable: {
+      alignSelf: "flex-start",
+      maxWidth: "100%",
+    },
     studentName: {
       fontWeight: "800",
       fontSize: 17,
       letterSpacing: -0.35,
       lineHeight: 22,
-      color: isDark ? "#F8FAFC" : "#0f172a",
+      color: colors.primary,
+      textDecorationLine: "underline",
     },
     studentEmail: {
       marginTop: 6,

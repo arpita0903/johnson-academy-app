@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -22,6 +22,7 @@ import { useAppContext } from "../../../context/AppContext";
 import { useToast } from "../../../context/ToastContext";
 import { loginButtonGradientColors } from "../../../theme/colors";
 import { loginUser } from "@/app/services/auth";
+import { consumeSessionEndedMessage } from "../../../services/sessionEvents";
 import {
   isStudentProfileComplete,
   needsProfileCardUpdate,
@@ -120,6 +121,12 @@ const Login = ({ navigation }: LoginProps) => {
   const [error, setError] = useState<ErrorState>({});
   const { login } = useAppContext();
   const { showError } = useToast();
+
+  // Explain why the user landed here when the server ended their session (e.g. deactivated account).
+  useEffect(() => {
+    const message = consumeSessionEndedMessage();
+    if (message) showError(message);
+  }, [showError]);
 
   const handleSubmit = async () => {
     setError({});

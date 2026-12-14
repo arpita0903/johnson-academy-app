@@ -54,7 +54,7 @@ const TicketDetailScreen = ({ navigation, route }: TicketDetailScreenProps) => {
   const styles = createStyles(colors, isDark);
   useRefreshOnFocus();
 
-  const { data, isLoading, isError, error, refetch } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: queryKeys.ticket(ticketId),
     queryFn: () => getTicket(ticketId),
     enabled: ticketId.length > 0,
@@ -75,7 +75,7 @@ const TicketDetailScreen = ({ navigation, route }: TicketDetailScreenProps) => {
       <ScreenGradientBackground isDark={isDark} />
       {isLoading ? (
         <ActivityIndicator style={styles.loader} color={colors.primary} />
-      ) : isError || !data ? (
+      ) : !data ? (
         <View style={styles.empty}>
           <Text style={styles.emptyTitle}>Couldn’t open this concern</Text>
           <Text style={styles.emptyBody}>

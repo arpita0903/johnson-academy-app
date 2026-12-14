@@ -16,21 +16,21 @@ const ENV = {
   development: {
     API_BASE_URL:
       process.env.EXPO_PUBLIC_DEV_API_BASE_URL ||
-      "https://apiv2.johnsonsacademy.online/v1",
+      "https://apiv2.johnsonsacademy.in/v1",
     API_TIMEOUT: 10000,
     DEBUG: true,
   },
   preview: {
     API_BASE_URL:
       process.env.EXPO_PUBLIC_PREVIEW_API_BASE_URL ||
-      "https://apiv2.johnsonsacademy.online/v1",
+      "https://apiv2.johnsonsacademy.in/v1",
     API_TIMEOUT: 15000,
     DEBUG: false,
   },
   production: {
     API_BASE_URL:
       process.env.EXPO_PUBLIC_PROD_API_BASE_URL ||
-      "https://apiv2.johnsonsacademy.online/v1",
+      "https://apiv2.johnsonsacademy.in/v1",
     API_TIMEOUT: 20000,
     DEBUG: false,
   },

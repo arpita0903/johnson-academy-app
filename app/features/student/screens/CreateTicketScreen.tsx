@@ -57,8 +57,24 @@ const CreateTicketScreen = ({ navigation }: CreateTicketScreenProps) => {
   const mutation = useMutation({
     mutationFn: createTicket,
     onSuccess: (ticket) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.tickets() });
-      navigation.replace("TicketDetail", { ticketId: ticket.id });
+      // Refresh only the list. Invalidating the whole ["tickets"] prefix would
+      // also mark the detail entry seeded below as stale and force a refetch.
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.tickets(),
+        exact: true,
+      });
+
+      const ticketId = typeof ticket?.id === "string" ? ticket.id : "";
+      if (!ticketId) {
+        // Never strand the user on the form if the response has no id.
+        navigation.replace("StudentTickets");
+        return;
+      }
+
+      // Seed the detail cache so the Concern screen opens instantly with the
+      // data we already have, independent of a second network round trip.
+      queryClient.setQueryData(queryKeys.ticket(ticketId), ticket);
+      navigation.replace("TicketDetail", { ticketId });
     },
     onError: (error) => {
       showError(getTicketErrorMessage(error, "Couldn’t raise this concern."));

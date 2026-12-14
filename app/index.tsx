@@ -41,6 +41,7 @@ import { Image, TouchableOpacity, View } from "react-native";
 
 import { ScreenGradientBackground } from "./shared/components/ScreenGradientBackground";
 import { AppVersionGate } from "./shared/components/AppVersionGate";
+import { AppErrorBoundary } from "./shared/components/AppErrorBoundary";
 import { usePushNotifications } from "./features/notifications/usePushNotifications";
 import { setDrawerNavigation } from "./features/notifications/notificationNavigation";
 
@@ -505,7 +506,9 @@ const App = () => {
                 <TeacherProvider>
                   {/* NavigationContainer provided by Expo Router - do not nest */}
                   <AppVersionGate>
-                    <NavigationLayer />
+                    <AppErrorBoundary>
+                      <NavigationLayer />
+                    </AppErrorBoundary>
                   </AppVersionGate>
                 </TeacherProvider>
               </AppProvider>

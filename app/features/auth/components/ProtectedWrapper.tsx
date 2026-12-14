@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { View, ActivityIndicator } from "react-native";
 import { useTheme } from "../../../context/ThemeContext";
 import { useAuthGuard } from "../hooks/useAuthGuard";
@@ -20,6 +20,26 @@ const ProtectedWrapper: React.FC<ProtectedWrapperProps> = ({
   const { isLoading, isAuthenticated, userRole, needsStudentProfile, needsProfileCard } =
     useAuthGuard();
 
+  const wrongRole = Boolean(requiredRole && userRole !== requiredRole);
+  const redirectTo: string | null = isLoading || !isAuthenticated
+    ? null
+    : needsStudentProfile
+      ? "CompleteProfile"
+      : needsProfileCard
+        ? "ProfileCard"
+        : wrongRole
+          ? userRole === "teacher"
+            ? "TeacherDashboard"
+            : "Homepage"
+          : null;
+
+  // Navigation actions must run in an effect, never during render.
+  useEffect(() => {
+    if (redirectTo) {
+      navigation.replace(redirectTo);
+    }
+  }, [redirectTo, navigation]);
+
   if (isLoading) {
     return (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
@@ -32,22 +52,7 @@ const ProtectedWrapper: React.FC<ProtectedWrapperProps> = ({
     return <Login navigation={navigation} />;
   }
 
-  if (needsStudentProfile) {
-    navigation.replace("CompleteProfile");
-    return null;
-  }
-
-  if (needsProfileCard) {
-    navigation.replace("ProfileCard");
-    return null;
-  }
-
-  if (requiredRole && userRole !== requiredRole) {
-    if (userRole === "teacher") {
-      navigation.replace("TeacherDashboard");
-    } else {
-      navigation.replace("Homepage");
-    }
+  if (redirectTo) {
     return null;
   }
 

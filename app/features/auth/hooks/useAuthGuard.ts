@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useAppContext } from "../../../context/AppContext";
 import { isAuthenticated, fetchUser, fetchOwnProfile } from "../../../services/auth";
+import { subscribeToSessionEnded } from "../../../services/sessionEvents";
 import {
   isStudentProfileComplete,
   needsProfileCardUpdate,
@@ -20,7 +21,7 @@ export interface AuthGuardState {
  * Checks token + user in AsyncStorage, restores AppContext, and returns loading/auth state.
  */
 export function useAuthGuard(): AuthGuardState & { checkAuth: () => Promise<void> } {
-  const { login } = useAppContext();
+  const { login, logout } = useAppContext();
   const [isLoading, setIsLoading] = useState(true);
   const [isAuth, setIsAuth] = useState(false);
   const [userRole, setUserRole] = useState<string | null>(null);
@@ -41,6 +42,13 @@ export function useAuthGuard(): AuthGuardState & { checkAuth: () => Promise<void
             userData = fresh;
             await AsyncStorage.setItem("user", JSON.stringify(fresh));
           } catch {
+            // The 401 interceptor clears a rejected session; don't resurrect it from the stored copy.
+            if (!(await isAuthenticated())) {
+              setIsAuth(false);
+              setNeedsStudentProfile(false);
+              setNeedsProfileCard(false);
+              return;
+            }
             userData = storedUser;
           }
         }
@@ -69,6 +77,19 @@ export function useAuthGuard(): AuthGuardState & { checkAuth: () => Promise<void
   useEffect(() => {
     checkAuth();
   }, [checkAuth]);
+
+  // The server can end a session at any time (e.g. the account is deactivated).
+  useEffect(
+    () =>
+      subscribeToSessionEnded(() => {
+        logout();
+        setIsAuth(false);
+        setUserRole(null);
+        setNeedsStudentProfile(false);
+        setNeedsProfileCard(false);
+      }),
+    [logout],
+  );
 
   return {
     isLoading,

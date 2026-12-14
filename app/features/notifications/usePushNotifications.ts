@@ -108,9 +108,13 @@ export function usePushNotifications(): void {
   useEffect(() => {
     const subscription = Notifications.addNotificationResponseReceivedListener(
       (response) => {
-        void handleNotificationResponse(response, {
+        handleNotificationResponse(response, {
           isAuthenticated: Boolean(isAuthenticated),
           role,
+        }).catch((error: unknown) => {
+          if (__DEV__) {
+            console.error("Failed to handle notification response:", error);
+          }
         });
       },
     );
@@ -128,23 +132,30 @@ export function usePushNotifications(): void {
     let cancelled = false;
 
     const run = async () => {
-      await registerForPushNotifications();
-      if (cancelled) {
-        return;
+      try {
+        await registerForPushNotifications();
+        if (cancelled) {
+          return;
+        }
+
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, 800);
+        });
+
+        if (cancelled) {
+          return;
+        }
+
+        await processPendingNotification({
+          isAuthenticated: true,
+          role,
+        });
+      } catch (error) {
+        // Push is best-effort; it must never take the app down.
+        if (__DEV__) {
+          console.error("Push notification setup failed:", error);
+        }
       }
-
-      await new Promise<void>((resolve) => {
-        setTimeout(resolve, 800);
-      });
-
-      if (cancelled) {
-        return;
-      }
-
-      await processPendingNotification({
-        isAuthenticated: true,
-        role,
-      });
     };
 
     void run();
